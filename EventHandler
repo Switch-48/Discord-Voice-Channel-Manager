@@ -69,4 +69,4 @@ async def on_voice_state_update(member, before, after):
                 await manager.add_channel()
 
 
-bot.run('MTUxMDk5NDY0MTkzNDIyNTQ2OA.G-LJqa.cPZYaPdmzYM36R4r77olnyl1vwGeZ3h2v5x6-c')
+bot.run('Insert Discord bot token here')
