@@ -1,0 +1,72 @@
+import discord
+from discord import VoiceChannel
+from discord.ext import commands
+from project.vcmanager import VoiceChannelNode, VoiceChannelManager
+
+intents = discord.Intents.default()
+intents.message_content = True
+intents.guilds = True
+intents.voice_states = True
+bot = commands.Bot(command_prefix="$", intents=intents)
+
+
+@bot.tree.command(
+        name="create_manager",
+        guild=discord.Object(id=481776226193637381)
+)
+async def create_manager(interaction, user_limit: int | None=None, name_template: str | None=None):
+    category = interaction.channel.category
+    name_template = name_template if name_template else category.name
+    voice_channel = await category.create_voice_channel(name=name_template + " 1", user_limit=user_limit)
+    node = VoiceChannelNode(channel=voice_channel)
+    VoiceChannelManager(category=category, name_template=name_template, user_limit=user_limit, starting_node=node)
+    await interaction.channel.send(f'Manager "{name_template}" created')
+
+@bot.event
+async def on_ready():
+    print(f'We have logged in as {bot.user}')
+
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
+    
+    if message.content.startswith('$start'):
+        await bot.tree.sync(guild=discord.Object(id=481776226193637381))
+        await message.channel.send('Tree synced.')
+        print('Tree synced.')
+
+@bot.event
+async def on_voice_state_update(member, before, after):
+    #situations: from None to after, from before to None, from empty before to empty after
+    if before.channel:
+        before_members = len(before.channel.members)
+    
+    else:
+        before_members = 0
+    
+    
+    if after.channel:
+        after_members = len(after.channel.members)
+    
+    else:
+        after_members = 0
+    
+    
+
+    if before_members > 0 and after_members > 1:
+        return
+
+    if before.channel and before_members == 0 and before.channel.category_id in VoiceChannelManager.management:
+        for manager in VoiceChannelManager.management[before.channel.category_id]:
+            if before.channel in manager.channels:
+                await manager.delete_channel(before.channel)
+                await manager.reorder()
+
+    if after.channel and after_members == 1 and after.channel.category_id in VoiceChannelManager.management:
+        for manager in VoiceChannelManager.management[after.channel.category_id]:
+            if after.channel in manager.channels:
+                await manager.add_channel()
+
+
+bot.run('MTUxMDk5NDY0MTkzNDIyNTQ2OA.G-LJqa.cPZYaPdmzYM36R4r77olnyl1vwGeZ3h2v5x6-c')
